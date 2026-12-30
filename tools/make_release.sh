@@ -1,10 +1,11 @@
 #!/bin/bash
-# the public download, out/release/HexenGLES.zip: program, readme and license only; no game data, nobody else's files, our own icon
+# the public download, out/release/HexenGLES.zip: program, readme, license, our own icon, and those XARP models whose packs give a license, with their makers' names (not in git); no game data
 cd "$(dirname "$0")/.."; R=out/release/HexenGLES; rm -rf out/release; mkdir -p $R
 [ -e out/HexenGLES.exe ] && cp -p out/HexenGLES.exe out/release/own.exe
 PUBLIC=1 bash wm/build.sh || exit 1
 mv out/HexenGLES.exe $R/; [ -e out/release/own.exe ] && mv out/release/own.exe out/HexenGLES.exe
 cp LICENSE $R/LICENSE.txt
+mkdir -p $R/OpenGLES/md2; python3 -I tools/share_models.py out/md2 dl-xarp/x $R/OpenGLES/md2 $R/MODELS-CREDITS.txt && python3 -I tools/thin_models.py $R/OpenGLES/md2 || exit 1
 { cat <<'T'
 Hexen GLES, for the Dell Axim X50v and X51v (Windows Mobile 5)
 
@@ -15,9 +16,11 @@ No game data comes with this. If you have the demo's hexen.wad there (4 levels),
 The add-on Deathkings of the Dark Citadel: put your own hexdd.wad there too, and the main menu has a line DEATHKINGS.
 Its saves are kept in the folder Deathkings.
 
-From version 1.0: quit the game and copy the new HexenGLES.exe over the old one. Saves and settings stay.
+From version 1.0 or 1.1: quit the game and copy everything in this folder over the old one, the folder OpenGLES too. Saves and settings stay.
 
-With only hexen.wad everything is drawn from the game file: monsters and things are flat, and there are no 3D models.
+The 3D models are in OpenGLES/md2 and are on from the start. They come from XARP, the Hexen model pack for the Doomsday engine; MODELS-CREDITS.txt
+says who made each one. They are theirs, free for non-commercial use: please don't sell them. Without the folder OpenGLES everything is flat.
+Monsters without a model (such as Wendigo, Stalker, Reiver, Wyvern and Heresiarch) and some items stay flat, as in the original.
 
 T
 sed -n "/^Pad: walk/,/^T\$/p" tools/make_ready.sh | sed '$d'; } | sed 's/$/\r/' > $R/readme.txt

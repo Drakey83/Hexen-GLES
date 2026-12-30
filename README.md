@@ -13,7 +13,9 @@ It is not his release and he has not taken part in it.
 
 **Tested on an Axim X51v.** The X50v has the same 3D chip and should work too, but it has not been tried yet. It needs the Windows Mobile 5 upgrade: the game does not start on Windows Mobile 2003.
 
-**The download is only the program. It does not include Hexen itself, neither the free demo nor the full game.** You add the game file, `hexen.wad`, yourself.
+**The download has the program and the 3D models. It does not include Hexen itself, neither the free demo nor the full game.** You add the game file, `hexen.wad`, yourself.
+
+The 3D models come from XARP, the Hexen model pack for the Doomsday engine, and belong to [the people who made them](#the-3d-models).
 
 ## Screenshots
 | | |
@@ -22,7 +24,9 @@ It is not his release and he has not taken part in it.
 | ![An Ettin as a 3D model](docs/ettin.png) | ![A Centaur as a 3D model](docs/centaur.png) |
 | ![A Chaos Serpent as a 3D model](docs/serpent.png) | ![A hall lit by torches](docs/hall.png) |
 
-These show the game with prepared levels and textures and the 3D models, which are not included. With only `hexen.wad`, monsters are flat, as in the original:
+These show the game with the 3D models, which are in the download, and with prepared levels and textures, which are not: without those, walls, floors and skies are drawn from your `hexen.wad`.
+
+Monsters without a model stay flat, as in the original. With 3D models turned off, all of them do:
 
 ![An Ettin drawn from the game file](docs/wad-only.png)
 
@@ -32,7 +36,7 @@ These show the game with prepared levels and textures and the 3D models, which a
 | ![Deathkings title page](docs/dk-title.png) | ![A fight with an Ettin](docs/dk-fight.png) |
 | ![A hall lit by torches](docs/dk-torches.png) | ![A hall full of lava](docs/dk-lava.png) |
 
-These need your own `hexdd.wad`, and show the 3D models, which are not included.
+These need your own `hexdd.wad`. The 3D models in them are in the download.
 
 The pictures were taken at 640 x 480 in the PC test build, which runs the same game code.
 
@@ -54,7 +58,7 @@ Frames a second in real play on an Axim X51v, with prepared levels, compressed t
 - Deathkings of the Dark Citadel: 13 to 22 frames a second in its first level in a busy stretch of play, about 30 in a quiet one.
 - Starting the game takes about 3 seconds from its second start on. In version 1.0 it took 9 to 10.
 - All 31 levels of Hexen and all 26 of Deathkings start and run in the PC test build. On the Axim, only the first few of Hexen and the first of Deathkings have been played.
-- Not measured yet: the speed on an Axim with only `hexen.wad`, which is how the download starts out.
+- Not measured yet: the speed on an Axim of the download as it comes, with the 3D models but without prepared levels and textures.
 
 ## Play
 1. Get `HexenGLES.zip` from the Releases page and unpack it. Copy the `HexenGLES` folder to a memory card.
@@ -76,8 +80,8 @@ Don't count on saves made with the demo.
 Works from version 1.1 of this port on, together with the full game. The add-on is not included either: copy `hexdd.wad` from a copy you own next to `hexen.wad`.
 The main menu then has a line DEATHKINGS, and in Deathkings a line HEXEN to go back. Without that file the line is not there. Its saves are kept apart, in the folder `Deathkings`.
 
-### From version 1.0 to 1.1
-Quit the game and copy the new `HexenGLES.exe` over the old one. Your saves and settings stay.
+### From version 1.0 or 1.1 to 1.2
+Quit the game and copy everything in the new `HexenGLES` folder over the old one, the folder `OpenGLES` with the 3D models too. Your saves and settings stay.
 
 ### Buttons
 Pad: walk and turn. Pad's middle: fire, OK in menus. Button 1: jump. Button 2: use, open. Button 3: menu. Button 4: map. Side buttons: items.
@@ -88,12 +92,20 @@ Stylus: drag to turn; tap the status bar for weapons 1 to 4. To save: Button 3, 
   `hx_lvl.c` (levels), `hx_tex.c` (textures), `hx_fx.c` (skies, sprites, glows, lights), `hx_md2.c` (3D models), `hx_again.c` (changing between Hexen and Deathkings).
 - `src/hhexen-master/`: the game code, HHexen, changed where needed.
 - `pc/`: the same game on the PC without a window, for tests that save pictures.
-- `tools/`: converters for levels, textures, sprites and models. `xarp_to_ppc.py` turns the models of XARP 0.13 (Doomsday's Hexen pack,
-  not included) into small MD2 files the Axim can draw.
+- `tools/`: converters for levels, textures, sprites and models. `xarp_to_ppc.py` turns the models of XARP 0.13 (Doomsday's Hexen pack)
+  into small MD2 files the Axim can draw, `share_models.py` picks those for the download. The models themselves are in the download only, not in this source code.
 
 ## Build
 In WSL with cegcc: `bash wm/build.sh` makes `out/HexenGLES.exe`; `bash pc/build.sh` makes the PC test build; `bash tools/make_release.sh` makes the download.
 
 ## Credits
-Hexen by Raven Software. Game code through HHexen (GPL-2.0). Inspired by, and its data kinds worked out from, Kokak's GLES ports. The 3D models are read from XARP, made by
-Cain, deus-ex, veirdo, Jonathan Jensen, Slyrr, Jaquboss, Chilvence and others at dengine.net; they are theirs, free for non-commercial use, and not part of this project.
+Hexen by Raven Software. Game code through HHexen (GPL-2.0). Inspired by, and its data kinds worked out from, Kokak's GLES ports.
+
+### The 3D models
+The 3D models are not our work. They come from XARP 0.13, the Hexen model pack for the [Doomsday engine](https://dengine.net), and belong to the people who made them:
+Cain, deus-ex, veirdo, Jonathan Jensen (Psychikon), Slyrr, Jaquboss, Chilvence, Citereh, Kazashi, Devin Beals, Kinkyfrien85, Yoalieh, edorien, David_Osu, Brian "EvilBastard" Collins, J J, Midnightcoast, skyJake. Thank you to all of them.
+
+- `MODELS-CREDITS.txt` in the download names the makers and the license of every model.
+- They are free for non-commercial use, and those by Jonathan Jensen are under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Please don't sell them. The GPL of the program does not cover them.
+- They were made simpler for the Axim: fewer triangles, smaller pictures. The makers have not taken part in this project.
+- Did you make one of them and want it changed, credited differently or taken out? Please [open an issue](https://github.com/Drakey83/Hexen-GLES/issues).
