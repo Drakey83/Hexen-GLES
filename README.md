@@ -26,6 +26,14 @@ These show the game with prepared levels and textures and the 3D models, which a
 
 ![An Ettin drawn from the game file](docs/wad-only.png)
 
+### Deathkings of the Dark Citadel
+| | |
+|---|---|
+| ![Deathkings title page](docs/dk-title.png) | ![A fight with an Ettin](docs/dk-fight.png) |
+| ![A hall lit by torches](docs/dk-torches.png) | ![A hall full of lava](docs/dk-lava.png) |
+
+These need your own `hexdd.wad`, and show the 3D models, which are not included.
+
 The pictures were taken at 640 x 480 in the PC test build, which runs the same game code.
 
 ## How it runs
