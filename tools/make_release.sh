@@ -12,6 +12,11 @@ You need your own full copy of Hexen, version 1.1. Put its hexen.wad next to Hex
 No game data comes with this. If you have the demo's hexen.wad there (4 levels), quit the game and replace it with the full game's file
 (20,083,672 bytes, same name), then start a new game.
 
+The add-on Deathkings of the Dark Citadel: put your own hexdd.wad there too, and the main menu has a line DEATHKINGS.
+Its saves are kept in the folder Deathkings.
+
+From version 1.0: quit the game and copy the new HexenGLES.exe over the old one. Saves and settings stay.
+
 With only hexen.wad everything is drawn from the game file: monsters and things are flat, and there are no 3D models.
 
 T

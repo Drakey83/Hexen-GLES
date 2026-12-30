@@ -13,7 +13,8 @@ void SDL_PauseAudio(int p){paused=p;}
 extern const char*waddir;
 #define RING 32768	/* 3 s at 11025 Hz */
 static short ring[RING];static volatile unsigned rd,wr;static volatile int playing,loop,hold;static int vol=8;static FILE*song;static long at0,len,pos;static HANDLE rth;static CRITICAL_SECTION rs;static int rinit;
-static DWORD WINAPI reader(void*a){(void)a;for(;;){int did=0;EnterCriticalSection(&rs);
+static volatile int over;
+static DWORD WINAPI reader(void*a){(void)a;while(!over){int did=0;EnterCriticalSection(&rs);
 		if(song&&playing==1&&RING-(wr-rd)>=4096){unsigned o=wr&(RING-1);long n=4096;if(n>RING-(long)o)n=RING-o;if(n>(len-pos)/2)n=(len-pos)/2;
 			if(n<=0){if(loop&&len>=2){pos=0;fseek(song,at0,SEEK_SET);did=1;}else playing=2;}
 			else if((n=(long)fread(ring+o,2,n,song))>0){pos+=n*2;wr+=n;did=1;}else playing=2;}
@@ -50,4 +51,5 @@ int SDL_OpenAudio(SDL_AudioSpec*d,SDL_AudioSpec*o){WAVEFORMATEX f;int i;
 	run=1;th=CreateThread(NULL,0,feed,NULL,0,NULL);SetThreadPriority(th,THREAD_PRIORITY_ABOVE_NORMAL);if(o)*o=sp;return 0;}
 unsigned hx_SoundMs(void){FILETIME c,e,k,u;if(!run||!GetThreadTimes(th,&c,&e,&k,&u))return 0;return(k.dwLowDateTime+u.dwLowDateTime)/10000;}	/* for the speed test */
 void SDL_CloseAudio(void){int i;if(!run)return;run=0;SetEvent(ev);WaitForSingleObject(th,2000);waveOutReset(wo);
-	for(i=0;i<NB;i++)waveOutUnprepareHeader(wo,&hd[i],sizeof hd[i]);waveOutClose(wo);CloseHandle(th);CloseHandle(ev);LocalFree(mem);DeleteCriticalSection(&cs);}
+	for(i=0;i<NB;i++)waveOutUnprepareHeader(wo,&hd[i],sizeof hd[i]);waveOutClose(wo);CloseHandle(th);CloseHandle(ev);LocalFree(mem);
+	if(rinit){over=1;WaitForSingleObject(rth,3000);CloseHandle(rth);if(song)fclose(song);song=NULL;DeleteCriticalSection(&rs);rinit=0;over=0;}DeleteCriticalSection(&cs);}

@@ -3,12 +3,13 @@
 cd "$(dirname "$0")/.."; R=out/ready/HexenGLES; mkdir -p $R/OpenGLES/hexen
 rm -rf $R/OpenGLES/hexen; mkdir -p $R/OpenGLES/hexen; cp -r wadfull/OpenGLES/hexen/. $R/OpenGLES/hexen/; rm -f $R/OpenGLES/hexen/{all_spr*,font*,screen*,*_up}.pvr
 rm -rf $R/OpenGLES/md2; [ -e out/md2/hexen.txt ] && cp -r out/md2 $R/OpenGLES/md2
-cp wadfull/hexen.wad $R/hexen.wad; cp out/HexenGLES.exe $R/; mkdir -p $R/Music; cp -r out/Music/. $R/Music/
+cp wadfull/hexen.wad $R/hexen.wad; for i in wad/hexdd.wad wad/HEXDD.WAD; do [ -e $i ] && { cp $i $R/hexdd.wad; break; }; done; cp out/HexenGLES.exe $R/; mkdir -p $R/Music; cp -r out/Music/. $R/Music/
 cat > $R/readme.txt <<'T'
 Hexen GLES (Axim X50v/X51v, Windows Mobile 5): private test build
 Levels, skies, sprites and textures: Kokak (M. Ryssen), converted. 3D models: XARP 0.13 (dengine.net), converted. Game code: Hexen by Raven Software, through HHexen (GPL-2.0).
 
 Copy this whole folder to a memory card and open HexenGLES.exe. hexen.wad is your own full game (version 1.1): don't pass it on.
+Deathkings of the Dark Citadel: with your own hexdd.wad in the same folder, the menu offers DEATHKINGS. Its saves are kept in the folder Deathkings.
 
 Pad: walk and turn          Pad's middle: fire, OK in menus (uses the item while the items show)
 Button 1: jump              Button 2: use, open      Button 3: menu     Button 4: map

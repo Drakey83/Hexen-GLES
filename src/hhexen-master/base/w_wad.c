@@ -707,6 +707,37 @@ int W_LumpLength(int lump)
 //
 //==========================================================================
 
+#ifdef HX_WM
+void W_CloseAll(void)
+{
+	int i, h = -1;
+
+	for (i = 0; i < numlumps; i++)
+	{
+		if (lumpinfo[i].handle != h)
+		{
+			h = lumpinfo[i].handle;
+			close(h);
+		}
+	}
+}
+
+/* only a lump's first bytes; returns how many */
+int W_ReadStart(int lump, void *dest, int size)
+{
+	lumpinfo_t *l = lumpinfo + lump;
+
+	if (lump < 0 || lump >= numlumps)
+		I_Error("W_ReadStart: %i", lump);
+	if (size > l->size)
+		size = l->size;
+	lseek(l->handle, l->position, SEEK_SET);
+	if (read(l->handle, dest, size) < size)
+		I_Error("W_ReadStart: lump %i", lump);
+	return size;
+}
+#endif
+
 void W_ReadLump(int lump, void *dest)
 {
 	int c;

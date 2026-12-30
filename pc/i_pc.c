@@ -16,10 +16,15 @@
 #include "SDL.h"
 #include "hx_lvl.h"
 #include "hx_tex.h"
+#include "hx_dk.h"
+#include "hx_again.h"
+#include <sys/mman.h>
+int hx_loadsteps;static int loading,round_;static void* E[4];
+#include <sys/stat.h>
 int hx_SongOpen(const char*n){printf("song %s\n",n);return 1;}void hx_SongPlay(int l){}void hx_SongStop(void){}void hx_SongPause(int o){}void hx_SongVolume(int v){}
 typedef void *P;
 P eglGetPlatformDisplay(int,P,const void*);int eglInitialize(P,int*,int*);int eglBindAPI(unsigned);int eglChooseConfig(P,const int*,P*,int,int*);
-P eglCreatePbufferSurface(P,P,const int*);P eglCreateContext(P,P,P,const int*);int eglMakeCurrent(P,P,P,P);int eglGetError(void);
+int eglDestroyContext(P,P);P eglCreatePbufferSurface(P,P,const int*);P eglCreateContext(P,P,P,const int*);int eglMakeCurrent(P,P,P,P);int eglGetError(void);
 #undef glReadPixels
 void glReadPixels(int,int,int,int,unsigned,unsigned,void*);void glFinish(void);
 extern int hx_landscape,hx_panel_w,hx_panel_h;extern boolean MenuActive;extern doomcom_t *doomcom;void I_ShutdownGraphics(void);
@@ -36,7 +41,7 @@ void I_WaitVBL(int n){(void)n;}
 void I_SetPalette(byte*p){(void)p;}
 extern int hx_mdlthings,hx_mdltris;static int most;
 static void save(int t){unsigned char*b=malloc(hx_panel_w*hx_panel_h*4);char n[300];FILE*f;int x,y;glFinish();glReadPixels(0,0,hx_panel_w,hx_panel_h,GL_RGBA,GL_UNSIGNED_BYTE,b);
-	snprintf(n,sizeof n,"%s/shot%05d.ppm",getenv("HX_OUT")?getenv("HX_OUT"):".",t);f=fopen(n,"wb");fprintf(f,"P6 %d %d 255\n",screenWidth,screenHeight);
+	snprintf(n,sizeof n,"%s/shot%05d.ppm",getenv("HX_OUT")?getenv("HX_OUT"):".",t+10000*round_);f=fopen(n,"wb");fprintf(f,"P6 %d %d 255\n",screenWidth,screenHeight);
 	for(y=0;y<screenHeight;y++)for(x=0;x<screenWidth;x++){int px=x,py=screenHeight-1-y;if(hx_landscape==2){px=screenHeight-1-y;py=hx_panel_h-1-x;}else if(hx_landscape==1){px=y;py=x;}
 		fwrite(b+(py*hx_panel_w+px)*4,1,3,f);}
 	fclose(f);free(b);printf("[shot %d, frame %d, gl error 0x%x, map %d, state %d; walls %d, floors %d, own %d; texture files %d, %d KB; in 3D %d things, %d triangles]\n",t,frames,glGetError(),gamemap,gamestate,hx_usedwalls,hx_usedflats,hx_ownwalls,hx_texfiles,hx_texkb,hx_mdlthings,hx_mdltris);}
@@ -69,24 +74,35 @@ static void gallery(void){static mobj_t*g[4];static int k=-1,t0;static char*s;pl
 	for(i=0;i<4;i++){angle_t a=p->mo->angle;int c=finecosine[a>>ANGLETOFINESHIFT],n=finesine[a>>ANGLETOFINESHIFT],o=(3-2*i)*d*20/100,x=p->mo->x+d*c-o*n,y=p->mo->y+d*n+o*c;
 		if(g[i])P_RemoveMobj(g[i]);g[i]=P_SpawnMobj(x,y,ONFLOORZ,MT_ZBARREL);g[i]->flags=MF_NOBLOCKMAP|MF_NOGRAVITY;g[i]->flags2=0;{spriteframe_t*f=&sprites[states[st].sprite].spriteframes[states[st].frame&FF_FRAMEMASK];int q=48-(spritetopoffset[f->lump[0]]>>16)+h/2;g[i]->z=p->mo->floorz+(q<<16)*(h<64);}g[i]->state=&states[st];g[i]->sprite=states[st].sprite;g[i]->frame=states[st].frame;g[i]->tics=-1;g[i]->angle=a+ANG180+(i&2?ANG45+ANG45/2:0);if(getenv("HX_ROUND"))g[i]->angle=R_PointToAngle2(x,y,p->mo->x,p->mo->y)+i*ANG90;}
 	if(!getenv("HX_ROUND")){hx_flat2[0]=g[1];hx_flat2[1]=g[3];}	/* HX_ROUND=1: the model four times, turned 0, 90, 180, 270 */}
-void I_StartTic(void){static int done[256],sent[256],nd;if(getenv("HX_GAL")&&now>=20&&gamestate==GS_LEVEL){gallery();return;}if(now>=15&&gamestate==GS_LEVEL&&!nd){nd=1;if(getenv("HX_NEAR"))near_(getenv("HX_NEAR"));if(getenv("HX_AT"))at_(getenv("HX_AT"));}if(getenv("HX_LOOK")&&gamestate==GS_LEVEL)players[0].lookdir=atoi(getenv("HX_LOOK"));char*s=getenv("HX_KEYS");int i=0;
+void I_StartTic(void){static int done[256],sent[256],nd;if(getenv("HX_GAL")&&now>=20&&gamestate==GS_LEVEL){gallery();return;}if(now>=15&&gamestate==GS_LEVEL&&!nd){nd=1;if(getenv("HX_NEAR"))near_(getenv("HX_NEAR"));if(getenv("HX_AT"))at_(getenv("HX_AT"));}if(getenv("HX_LOOK")&&gamestate==GS_LEVEL)players[0].lookdir=atoi(getenv("HX_LOOK"));char*s=getenv(round_>1?"HX_KEYS3":round_?"HX_KEYS2":"HX_KEYS");int i=0;
 	while(s&&*s&&i<128){int t,k,h=3;char*q;t=strtol(s,&q,0);k=strtol(q+1,&q,0);if(*q=='+')h=strtol(q+1,&q,0);
 		if(now>=t&&!done[i]){event_t e={ev_keydown,k,0,0};if(k==134)k=hx_PadMiddle();e.data1=sent[i]=k;done[i]=1;H2_PostEvent(&e);}
 		if(now>=t+h&&done[i]==1){event_t e={ev_keyup,sent[i],0,0};done[i]=2;H2_PostEvent(&e);}
 		i++;s=strchr(q,',');if(s)s++;}}
-void I_InitGraphics(void){int at[]={0x3033,1,0x3040,8,0x3024,8,0x3023,8,0x3022,8,0x3021,8,0x3025,16,0x3038},n=0,a,b,pb[]={0x3057,480,0x3056,640,0x3038},ca[]={0x3038};P d,c,s,x;
+static void gfxup(void){int loadme=0;int at[]={0x3033,1,0x3040,8,0x3024,8,0x3023,8,0x3022,8,0x3021,8,0x3025,16,0x3038},n=0,a,b,pb[]={0x3057,480,0x3056,640,0x3038},ca[]={0x3038};P d,c,s,x;
 	char*o=getenv("HX_ORIENT");{extern int mipmapping;if(getenv("HX_MIP"))mipmapping=atoi(getenv("HX_MIP"));}{extern int hx_md2cull;if(getenv("HX_CULL"))hx_md2cull=atoi(getenv("HX_CULL"));}{extern int hx_md2thin;if(getenv("HX_THIN"))hx_md2thin=atoi(getenv("HX_THIN"));}if(getenv("HX_LEVELS"))hx_levels=atoi(getenv("HX_LEVELS"));if(getenv("HX_TEX"))hx_textures=atoi(getenv("HX_TEX"));if(o)hx_landscape=atoi(o);screenWidth=hx_landscape?640:480;screenHeight=hx_landscape?480:640;
 	d=eglGetPlatformDisplay(0x31DD,0,0);if(!eglInitialize(d,&a,&b))I_Error("egl 0x%x",eglGetError());eglBindAPI(0x30A2);eglChooseConfig(d,at,&c,1,&n);if(!n)I_Error("no config");
 	s=eglCreatePbufferSurface(d,c,pb);x=eglCreateContext(d,c,0,ca);printf("surface %p context %p err 0x%x\n",s,x,eglGetError());if(!eglMakeCurrent(d,s,s,x))I_Error("current 0x%x",eglGetError());
+	E[0]=d;E[1]=s;E[2]=c;E[3]=x;glViewport(0,0,screenWidth,screenHeight);(void)loadme;}
+void I_InitGraphics(void){char*o=getenv("HX_ORIENT");hx_landscape=o?atoi(o):hx_landscape;printf("loading steps: %d\n",hx_loadsteps);loading=0;hx_LoadClose();
 	up=1;printf("3D: %s, %s\n",glGetString(GL_RENDERER),glGetString(GL_VERSION));glViewport(0,0,screenWidth,screenHeight);OGL_InitRenderer();{void hx_SetOld(int);if(getenv("HX_OLD"))hx_SetOld(atoi(getenv("HX_OLD")));}glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);}
 void I_ShutdownGraphics(void){if(up){up=0;OGL_ResetData();OGL_ResetLumpTexData();}}
 void I_Init(void){S_Init();S_Start();}
 void I_Shutdown(void){S_ShutDown();I_ShutdownGraphics();}
 void I_Error(const char*e,...){va_list a;va_start(a,e);printf("ERROR: ");vprintf(e,a);printf("\n");va_end(a);fflush(stdout);_exit(1);}
-void I_Quit(void){printf("end: tic %d, %d frames, at most %d model triangles\n",now,frames,most);fflush(stdout);_exit(0);}
-byte*I_ZoneBase(int*size){*size=8<<20;return malloc(*size);}
+void hx_Loading(void){hx_loadsteps++;if(loading){int l=hx_landscape;hx_landscape=screenWidth==640;hx_LoadDraw(hx_loadsteps*100/54);if(getenv("HX_LOADSHOT")&&hx_loadsteps==atoi(getenv("HX_LOADSHOT")))save(9000);hx_landscape=l;}}
+void hx_MakeDir(const char*p){mkdir(p,0777);}
+static byte*zone;static void begin(int dk);void*hx_KeepAlloc(int n){void*p=mmap(0,n,3,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);return p==MAP_FAILED?0:p;}
+void I_Quit(void){printf("end: tic %d, %d frames, at most %d model triangles\n",now,frames,most);
+	if(hx_restart){void*k[4];int dk=!hx_dk,r=round_+1,i;printf("start again: %s\n",dk?"Deathkings":"Hexen");M_SaveDefaults();hx_LoadOpen(waddir,dk);glViewport(0,0,screenWidth,screenHeight);hx_LoadDraw(0);save(8000);S_ShutDown();I_ShutdownGraphics();printf("textures left over: %d\n",hx_CleanGL(hx_loadtex));W_CloseAll();unsigned tx=hx_loadtex;free(zone);for(i=0;i<4;i++)k[i]=E[i];
+		if(hx_KeepRestore()){for(i=0;i<4;i++)E[i]=k[i];hx_loadtex=tx;hx_TexThere(tx);round_=r;begin(dk);}}
+	fflush(stdout);_exit(0);}
+byte*I_ZoneBase(int*size){*size=8<<20;return zone=malloc(*size);}
 byte*I_AllocLow(int n){return malloc(n);}
 void I_InitNetwork(void){doomcom=calloc(1,sizeof*doomcom);doomcom->id=DOOMCOM_ID;doomcom->numplayers=doomcom->numnodes=1;doomcom->ticdup=1;netgame=false;}
 int SDL_OpenAudio(SDL_AudioSpec*d,SDL_AudioSpec*o){return -1;}void SDL_CloseAudio(void){}void SDL_PauseAudio(int p){}void SDL_LockAudio(void){}void SDL_UnlockAudio(void){}
-int main(int c,char**v){static char b[300];setvbuf(stdout,NULL,_IOLBF,0);myargc=c;myargv=(const char**)v;snprintf(b,sizeof b,"%s/",getenv("HX_BASE")?getenv("HX_BASE"):"wad");waddir=b;
-	{static char s[300];snprintf(s,sizeof s,"%s/",getenv("HX_OUT")?getenv("HX_OUT"):".");basePath=s;}H2_Main();return 0;}
+static void begin(int dk){static char b[300],s[300];static const char*av[2]={"hexen","-dk"};char*o=getenv("HX_ORIENT");
+	if(!myargc){myargc=1+dk;myargv=av;}else dk=M_CheckParm("-dk")!=0;
+	snprintf(b,sizeof b,"%s/",getenv("HX_BASE")?getenv("HX_BASE"):"wad");waddir=b;snprintf(s,sizeof s,"%s/",getenv("HX_OUT")?getenv("HX_OUT"):".");basePath=s;
+	if(o)hx_landscape=atoi(o);if(!E[0])gfxup();else{screenWidth=hx_landscape?640:480;screenHeight=hx_landscape?480:640;glViewport(0,0,screenWidth,screenHeight);}if(!hx_loadtex)hx_LoadOpen(b,dk);loading=1;H2_Main();}
+int main(int c,char**v){setvbuf(stdout,NULL,_IOLBF,0);hx_KeepStart();myargc=c;myargv=(const char**)v;begin(0);return 0;}

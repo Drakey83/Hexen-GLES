@@ -17,6 +17,7 @@ extern GLuint curtex;extern int skyhemispheres,firstflat;extern boolean special2
 #endif
 #include "hx_lvl.h"
 #include "hx_tex.h"
+#include "hx_dk.h"
 typedef struct{int x1,y1,x2,y2,top,bot,u1,v1,u2,v2;int next,seen;byte kind,light;}wpart;
 typedef struct{int first;byte n,ok;}wline;
 typedef struct{byte mode;short n;int box[4],at;}piece;	/* at: n floor points, then n ceiling points */
@@ -55,6 +56,7 @@ static int checkline(int i){line_t*l=&lines[i];wline*w=&wl[i];int s,k,need,got;s
 		if((need&got)!=need)return 0;}
 	return 1;}
 void HX_LoadLevel(void){int n,i,j,k,m,ok=0;byte*q;HX_FreeLevel();if(!hx_levels)return;
+	if(hx_dk){printf("levels: Deathkings map%02d, drawing it from the game file\n",gamemap);return;}	/* the prepared files are the main game's: maps 33 to 38 are in both */
 	fb=slurp("wal",&n);if(!fb){printf("levels: no map%02d.wal, drawing it from the game file\n",gamemap);return;}
 	fp=fb;fe=fb+n;bad=0;
 	if(ri()!=numlines)goto no;

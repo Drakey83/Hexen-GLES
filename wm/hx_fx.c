@@ -12,7 +12,8 @@
 #include "hx_tex.h"
 #include "hx_lvl.h"
 extern texture_t**textures;extern boolean DoubleSky;extern fixed_t Sky1ColumnOffset,Sky2ColumnOffset;extern float vx,vy,vz;extern boolean special200;extern int numtextures,numflats,skyflatnum;
-int hx_frozen;
+int hx_frozen,hx_restart;
+int hx_HaveDK(void){char s[300];FILE*f;snprintf(s,sizeof s,"%shexdd.wad",waddir?waddir:"");if(!(f=fopen(s,"rb")))return 0;fclose(f);return 1;}
 /* what the pad's middle means now: fire, or OK in the menus, at a question (quit?) and while the items show (uses the item) */
 int hx_PadMiddle(void){extern boolean MenuActive,askforquit,inventory;return MenuActive||askforquit||gamestate!=GS_LEVEL||inventory?KEY_ENTER:134;}
 int hx_dynlight=2,hx_coronas=1,hx_monlight=1,hx_plrlight=1,hx_maxlights=10,hx_sprpages=1,hx_hisskies=1;	/* HereticGLES's settings and values */

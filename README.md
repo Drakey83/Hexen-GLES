@@ -43,7 +43,9 @@ Frames a second in real play on an Axim X51v, with prepared levels, compressed t
 - The slowest moments are fights with many monsters in view. There are also short hitches of up to about 0.3 seconds.
 - If it is too slow for you, `hexengles.cfg` can turn off moving lights, glows and 3D models one by one; the download's `readme.txt` explains each setting.
 - The screen stays on while you play; your own backlight times are put back when you quit.
-- All 31 levels start and run in the PC test build. On the Axim, only the first few have been played.
+- Deathkings of the Dark Citadel: 13 to 22 frames a second in its first level in a busy stretch of play, about 30 in a quiet one.
+- Starting the game takes about 3 seconds from its second start on. In version 1.0 it took 9 to 10.
+- All 31 levels of Hexen and all 26 of Deathkings start and run in the PC test build. On the Axim, only the first few of Hexen and the first of Deathkings have been played.
 - Not measured yet: the speed on an Axim with only `hexen.wad`, which is how the download starts out.
 
 ## Play
@@ -62,7 +64,12 @@ All of Hexen's levels, pictures and sounds are in one file, `hexen.wad`. **It is
 Both files have the same name. If you start with the demo and get the full game later: quit the game, copy the full game's `hexen.wad` over the demo's, and start a new game.
 Don't count on saves made with the demo.
 
-The add-on *Deathkings of the Dark Citadel* (`hexdd.wad`) does not work with version 1.0 of this port.
+### The add-on: Deathkings of the Dark Citadel
+Works from version 1.1 of this port on, together with the full game. The add-on is not included either: copy `hexdd.wad` from a copy you own next to `hexen.wad`.
+The main menu then has a line DEATHKINGS, and in Deathkings a line HEXEN to go back. Without that file the line is not there. Its saves are kept apart, in the folder `Deathkings`.
+
+### From version 1.0 to 1.1
+Quit the game and copy the new `HexenGLES.exe` over the old one. Your saves and settings stay.
 
 ### Buttons
 Pad: walk and turn. Pad's middle: fire, OK in menus. Button 1: jump. Button 2: use, open. Button 3: menu. Button 4: map. Side buttons: items.
@@ -70,7 +77,7 @@ Stylus: drag to turn; tap the status bar for weapons 1 to 4. To save: Button 3, 
 
 ## Layout
 - `wm/`: the Windows Mobile side. `glfix.c` (HHexen's OpenGL on `libGLES_CL.dll`), `i_wm.c` (window, keys, stylus, clock), `snd_wm.c` (sound),
-  `hx_lvl.c` (levels), `hx_tex.c` (textures), `hx_fx.c` (skies, sprites, glows, lights), `hx_md2.c` (3D models).
+  `hx_lvl.c` (levels), `hx_tex.c` (textures), `hx_fx.c` (skies, sprites, glows, lights), `hx_md2.c` (3D models), `hx_again.c` (changing between Hexen and Deathkings).
 - `src/hhexen-master/`: the game code, HHexen, changed where needed.
 - `pc/`: the same game on the PC without a window, for tests that save pictures.
 - `tools/`: converters for levels, textures, sprites and models. `xarp_to_ppc.py` turns the models of XARP 0.13 (Doomsday's Hexen pack,

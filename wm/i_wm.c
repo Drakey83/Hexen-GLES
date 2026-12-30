@@ -10,6 +10,8 @@
 #include "st_start.h"
 #include "hx_tex.h"
 #include "hx_keys.h"
+#include "hx_dk.h"
+#include "hx_again.h"
 typedef void *EGLDisplay,*EGLSurface,*EGLContext,*EGLConfig;
 EGLDisplay eglGetDisplay(void*);int eglInitialize(EGLDisplay,int*,int*);int eglChooseConfig(EGLDisplay,const int*,EGLConfig*,int,int*);
 EGLSurface eglCreateWindowSurface(EGLDisplay,EGLConfig,HWND,const int*);EGLContext eglCreateContext(EGLDisplay,EGLConfig,EGLContext,const int*);
@@ -66,6 +68,8 @@ static int xlate(int vk){
 	return vk;
 }
 static void post(evtype_t t,int a,int b,int c){event_t e;e.type=t;e.data1=a;e.data2=b;e.data3=c;H2_PostEvent(&e);}
+#define LOADSTEPS 54	/* messages and dots until the 3D starts */
+static DWORD began;int hx_loadsteps;
 static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
 	static int px,py,held[256],tap;
 	switch(m){
@@ -108,12 +112,13 @@ static void lighttimes(int on){HKEY b,s;DWORD v,o,how;int i,done=0;
 static void listkey(HKEY r,const WCHAR*n){HKEY k;WCHAR a[64];BYTE d[256];DWORD i,an,dn,t;if(RegOpenKeyExW(r,n,0,0,&k)!=ERROR_SUCCESS)return;printf("%ls:",n);
 	for(i=0;i<40;i++){an=64;dn=sizeof d;if(RegEnumValueW(k,i,a,&an,NULL,&t,d,&dn)!=ERROR_SUCCESS)break;if(t==REG_DWORD&&dn==4){DWORD v;memcpy(&v,d,4);printf(" %ls %lu,",a,(unsigned long)v);}}
 	printf("\n");RegCloseKey(k);}
-static void lighton(int on){static int got,is;HMODULE c;
+static int lightis;
+static void lighton(int on){static int got;HMODULE c;
 	if(!got){got=1;if((c=GetModuleHandleW(L"coredll.dll"))){pwset=(void*)GetProcAddressW(c,L"SetPowerRequirement");pwrel=(void*)GetProcAddressW(c,L"ReleasePowerRequirement");
 			devget=(void*)GetProcAddressW(c,L"GetDevicePower");devset=(void*)GetProcAddressW(c,L"SetDevicePower");}
 		if((c=LoadLibraryW(L"aygshell.dll")))idle=(void*)GetProcAddressW(c,L"SHIdleTimerReset");
 		listkey(HKEY_CURRENT_USER,L"ControlPanel\\Backlight");listkey(HKEY_CURRENT_USER,L"ControlPanel\\Power");listkey(HKEY_LOCAL_MACHINE,L"System\\CurrentControlSet\\Control\\Power\\Timeouts");}
-	if(on==is)return;is=on;lighttimes(on);
+	if(on==lightis)return;lightis=on;lighttimes(on);
 	if(on&&!light&&pwset&&pwrel)light=pwset((PVOID)L"BKL1:",0,1,NULL,0);	/* D0, by name */
 	else if(!on&&light){pwrel(light);light=NULL;}}
 static void awake(void){static DWORD last,t0;static int front=-1,was=-9;DWORD t=GetTickCount(),pid=0;int f,d=-1;HWND w;if(front>=0&&t-last<5000)return;last=t;
@@ -126,28 +131,37 @@ static void awake(void){static DWORD last,t0;static int front=-1,was=-9;DWORD t=
 void I_StartTic(void){MSG m;if(up)awake();while(PeekMessageW(&m,NULL,0,0,PM_REMOVE)){TranslateMessage(&m);DispatchMessageW(&m);}}
 void I_StartupMouse(void){}
 
-void I_InitGraphics(void){
-	static const int at[]={0x3024,5,0x3023,6,0x3022,5,0x3025,16,0x3038};WNDCLASSW c;EGLConfig cf;int n=0,p,a,b;FARPROC f;
+/* the window and the 3D surface: there from the first moment on, with the title page and a bar while loading, and kept when Hexen and Deathkings change places */
+static void showwin(void){SetForegroundWindow(win);SHFullScreen(win,SHFS_HIDETASKBAR|SHFS_HIDESIPBUTTON|SHFS_HIDESTARTICON);MoveWindow(win,0,0,GetSystemMetrics(SM_CXSCREEN),GetSystemMetrics(SM_CYSCREEN),FALSE);}
+static void openwin(void){WNDCLASSW c;if(win)return;memset(&c,0,sizeof c);c.lpfnWndProc=proc;c.hInstance=inst;c.lpszClassName=L"HexenGLES";RegisterClassW(&c);
+	win=CreateWindowExW(WS_EX_TOPMOST,L"HexenGLES",L"Hexen GLES",WS_VISIBLE|WS_POPUP,0,0,GetSystemMetrics(SM_CXSCREEN),GetSystemMetrics(SM_CYSCREEN),NULL,NULL,inst,NULL);if(win)showwin();}
+static EGLConfig cfg;static int picland,loading;
+static void open3d(void){static const int at[]={0x3024,5,0x3023,6,0x3022,5,0x3025,16,0x3038};int n=0,a,b;
+	dpy=eglGetDisplay(NULL);if(!eglInitialize(dpy,&a,&b))I_Error("eglInitialize 0x%x",eglGetError());
+	if(!eglChooseConfig(dpy,at,&cfg,1,&n)||n<1)I_Error("eglChooseConfig 0x%x",eglGetError());
+	surf=eglCreateWindowSurface(dpy,cfg,win,NULL);ctx=eglCreateContext(dpy,cfg,NULL,NULL);
+	if(!surf||!ctx||!eglMakeCurrent(dpy,surf,surf,ctx))I_Error("3D surface 0x%x",eglGetError());}
+static void loadpic(void){int l=hx_landscape;hx_landscape=picland;hx_LoadDraw(hx_loadsteps*100/LOADSTEPS);eglSwapBuffers(dpy,surf);hx_landscape=l;}
+void hx_Loading(void){if(loading){hx_loadsteps++;loadpic();}}
+/* the settings are read later than the picture is wanted */
+static int wantland(void){char s[300],n[80];int v,l=hx_landscape;FILE*f;if(GetSystemMetrics(SM_CXSCREEN)>GetSystemMetrics(SM_CYSCREEN))return 0;
+	snprintf(s,sizeof s,"%shexengles.cfg",base);if((f=fopen(s,"r"))){while(fgets(s,sizeof s,f))if(sscanf(s,"%79s %d",n,&v)==2&&!strcasecmp(n,"Orientation")&&v>=0&&v<=2)l=v;fclose(f);}return l;}
+void hx_WaitChip(void);	/* glfix.c */
+void I_InitGraphics(void){MSG q;int p;
 	p=M_CheckParm("-orientation");if(p&&p<myargc-1)hx_landscape=atoi(myargv[p+1]);
-	memset(&c,0,sizeof c);c.lpfnWndProc=proc;c.hInstance=inst;c.lpszClassName=L"HexenGLES";RegisterClassW(&c);
-	hx_panel_w=GetSystemMetrics(SM_CXSCREEN);hx_panel_h=GetSystemMetrics(SM_CYSCREEN);
 	if(hx_panel_w>hx_panel_h)hx_landscape=0;		/* the device is turned already */
 	screenWidth=hx_landscape?hx_panel_h:hx_panel_w;screenHeight=hx_landscape?hx_panel_w:hx_panel_h;
-	win=CreateWindowExW(WS_EX_TOPMOST,L"HexenGLES",L"Hexen GLES",WS_VISIBLE|WS_POPUP,0,0,hx_panel_w,hx_panel_h,NULL,NULL,inst,NULL);
-	if(!win)I_Error("no window: %lu",GetLastError());
-	SetForegroundWindow(win);SHFullScreen(win,SHFS_HIDETASKBAR|SHFS_HIDESIPBUTTON|SHFS_HIDESTARTICON);MoveWindow(win,0,0,hx_panel_w,hx_panel_h,FALSE);
-	gx=LoadLibraryW(L"gx.dll");if(gx&&(f=GetProcAddressW(gx,L"?GXOpenInput@@YAHXZ")))f();
-	dpy=eglGetDisplay(NULL);if(!eglInitialize(dpy,&a,&b))I_Error("eglInitialize 0x%x",eglGetError());
-	if(!eglChooseConfig(dpy,at,&cf,1,&n)||n<1)I_Error("eglChooseConfig 0x%x",eglGetError());
-	surf=eglCreateWindowSurface(dpy,cf,win,NULL);ctx=eglCreateContext(dpy,cf,NULL,NULL);
-	if(!surf||!ctx||!eglMakeCurrent(dpy,surf,surf,ctx))I_Error("3D surface 0x%x",eglGetError());
+	while(PeekMessageW(&q,win,WM_KEYFIRST,WM_KEYLAST,PM_REMOVE));	/* what was pressed while loading */
+	printf("loaded in %lu ms, %d steps\n",(unsigned long)(GetTickCount()-began),hx_loadsteps);
+	loading=0;hx_WaitChip();hx_LoadClose();
 	up=1;glGetIntegerv(GL_MAX_TEXTURE_SIZE,&maxTexSize);if(maxTexSize>1024||maxTexSize<256)maxTexSize=1024;
 	printf("3D: %s, %s, textures to %d, screen %dx%d\n",glGetString(GL_RENDERER),glGetString(GL_VERSION),maxTexSize,screenWidth,screenHeight);
 	glViewport(0,0,screenWidth,screenHeight);OGL_InitRenderer();glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
 }
 void I_ShutdownGraphics(void){FARPROC f;
-	lighton(0);
-	if(up){up=0;OGL_ResetData();OGL_ResetLumpTexData();eglMakeCurrent(dpy,NULL,NULL,NULL);eglDestroyContext(dpy,ctx);eglDestroySurface(dpy,surf);eglTerminate(dpy);}
+	lighton(0);loading=0;
+	if(up){up=0;OGL_ResetData();OGL_ResetLumpTexData();}
+	if(dpy){eglMakeCurrent(dpy,NULL,NULL,NULL);if(ctx)eglDestroyContext(dpy,ctx);if(surf)eglDestroySurface(dpy,surf);eglTerminate(dpy);dpy=NULL;ctx=NULL;surf=NULL;}
 	if(gx){if((f=GetProcAddressW(gx,L"?GXCloseInput@@YAHXZ")))f();FreeLibrary(gx);gx=NULL;}
 	if(win){SHFullScreen(win,SHFS_SHOWTASKBAR|SHFS_SHOWSIPBUTTON|SHFS_SHOWSTARTICON);DestroyWindow(win);win=NULL;}
 }
@@ -156,10 +170,35 @@ void I_Shutdown(void){S_ShutDown();I_ShutdownGraphics();}
 void I_Error(const char*e,...){char b[512];WCHAR w[512];va_list a;static int in;va_start(a,e);vsnprintf(b,sizeof b,e,a);va_end(a);b[511]=0;
 	printf("ERROR: %s\n",b);fflush(stdout);if(!in){in=1;I_Shutdown();}
 	MultiByteToWideChar(CP_ACP,0,b,-1,w,512);MessageBoxW(NULL,w,L"Hexen GLES",MB_OK|MB_ICONERROR|MB_TOPMOST|MB_SETFOREGROUND);ExitProcess(1);}
-void I_Quit(void){D_QuitNetGame();M_SaveDefaults();I_Shutdown();printf("closed\n");fflush(stdout);ExitProcess(0);}
+static void full(const char*n,WCHAR*w);
+void hx_MakeDir(const char*p){WCHAR w[MAX_PATH];int n;full(p,w);n=wcslen(w);if(n&&w[n-1]=='\\')w[n-1]=0;CreateDirectoryW(w,NULL);}
+/* malloc and its family (the linker puts these in their place, build.sh): a heap of our own, so that all of it can go at once */
+static HANDLE heap;static byte*zone;
+static HANDLE hp(void){if(!heap)heap=HeapCreate(0,65536,0);return heap;}
+void*__wrap_malloc(size_t n){return HeapAlloc(hp(),0,n?n:1);}
+void*__wrap_calloc(size_t n,size_t k){if(k&&n>0x7fffffffu/k)return NULL;return HeapAlloc(hp(),HEAP_ZERO_MEMORY,n*k?n*k:1);}
+void __wrap_free(void*p){if(p)HeapFree(hp(),0,p);}
+void*__wrap_realloc(void*p,size_t n){if(!p)return __wrap_malloc(n);if(!n){__wrap_free(p);return NULL;}return HeapReAlloc(hp(),0,p,n);}
+void*hx_KeepAlloc(int n){return VirtualAlloc(NULL,n,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);}
+/* the other game, in this same program (hx_again.c): only what is in k outlives it */
+static void begin(int dk,LPWSTR cmd);
+static void say(const char*s){printf("switch: %s, %lu ms\n",s,(unsigned long)(GetTickCount()-t0));fflush(stdout);}	/* where it was, should it stop */
+static void again(void){struct{HINSTANCE inst;HWND win;HMODULE gx;EGLDisplay dpy;EGLSurface surf;EGLContext ctx;EGLConfig cfg;HANDLE light;int lightis,land;unsigned tex;}k;int dk=!hx_dk,i;
+	/* First the other game's title page, until nothing the chip still draws has anything of this game in it. Only then the textures go, and nothing
+	   is drawn between that and the next title page: the 2700G draws at the swap, and must not meet a deleted one then. */
+	say("title page");hx_LoadOpen(base,dk);hx_loadsteps=0;picland=hx_landscape;glViewport(0,0,screenWidth,screenHeight);for(i=0;i<4;i++){loadpic();Sleep(20);}Sleep(100);
+	say("sound off");up=0;S_ShutDown();say("pictures");OGL_ResetData();OGL_ResetLumpTexData();printf("switch: %d more\n",hx_CleanGL(hx_loadtex));say("files");W_CloseAll();
+	k.inst=inst;k.win=win;k.gx=gx;k.dpy=dpy;k.surf=surf;k.ctx=ctx;k.cfg=cfg;k.light=light;k.lightis=lightis;k.land=hx_landscape;k.tex=hx_loadtex;
+	say("memory");if(zone)VirtualFree(zone,0,MEM_RELEASE);if(heap)HeapDestroy(heap);
+	say("start again");hx_KeepRestore();
+	inst=k.inst;win=k.win;gx=k.gx;dpy=k.dpy;surf=k.surf;ctx=k.ctx;cfg=k.cfg;light=k.light;lightis=k.lightis;hx_landscape=k.land;heap=NULL;zone=NULL;hx_loadtex=k.tex;hx_TexThere(k.tex);
+	begin(dk,NULL);}
+static int kept;	/* the start is kept: the other game can begin in here */
+void I_Quit(void){D_QuitNetGame();M_SaveDefaults();if(hx_restart&&kept&&up){printf("the other game\n");fflush(stdout);again();}
+	I_Shutdown();printf("closed\n");fflush(stdout);fclose(stdout);ExitProcess(0);}
 byte*I_ZoneBase(int*size){static const int mb[]={8,7,6,5};int i;MEMORYSTATUS m;byte*p;m.dwLength=sizeof m;GlobalMemoryStatus(&m);
-	printf("memory free: %lu KB\n",(unsigned long)m.dwAvailPhys/1024);
-	for(i=0;i<4;i++)if((p=VirtualAlloc(NULL,mb[i]<<20,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE))){*size=mb[i]<<20;printf("game memory: %d MB\n",mb[i]);return p;}
+	printf("memory free: %lu KB, own %lu KB\n",(unsigned long)m.dwAvailPhys/1024,(unsigned long)m.dwAvailVirtual/1024);
+	for(i=0;i<4;i++)if((p=VirtualAlloc(NULL,mb[i]<<20,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE))){zone=p;*size=mb[i]<<20;printf("game memory: %d MB\n",mb[i]);return p;}
 	I_Error("Not enough free memory. Close other programs and try again.");return NULL;}
 byte*I_AllocLow(int n){byte*p=malloc(n);if(!p)I_Error("I_AllocLow: out of memory");return p;}
 void I_InitNetwork(void){doomcom=calloc(1,sizeof*doomcom);doomcom->id=DOOMCOM_ID;doomcom->numplayers=doomcom->numnodes=1;doomcom->ticdup=1;netgame=false;}
@@ -168,17 +207,26 @@ static void full(const char*n,WCHAR*w){MultiByteToWideChar(CP_ACP,0,n,-1,w,MAX_P
 int remove(const char*n){WCHAR w[MAX_PATH];full(n,w);return DeleteFileW(w)?0:-1;}
 long filelength(int h){DWORD s=GetFileSize((HANDLE)h,NULL);return s==0xffffffff?-1:(long)s;}
 
-int WINAPI WinMain(HINSTANCE h,HINSTANCE prev,LPWSTR cmd,int show){
-	static char line[1024];static const char*av[64];WCHAR w[MAX_PATH];char*s;int n=1;
-	if((win=FindWindowW(L"HexenGLES",NULL))){SetForegroundWindow(win);return 0;}
-	inst=h;GetModuleFileNameW(NULL,w,MAX_PATH);WideCharToMultiByte(CP_ACP,0,w,-1,base,sizeof base,NULL,NULL);
-	if((s=strrchr(base,'\\')))s[1]=0;
-	snprintf(logn,sizeof logn,"%shexengles.log",base);freopen(logn,"w",stdout);
-	av[0]="hexengles";WideCharToMultiByte(CP_ACP,0,cmd,-1,line,sizeof line,NULL,NULL);
-	for(s=strtok(line," ");s&&n<63;s=strtok(NULL," "))av[n++]=s;
-	{static char lev[8];int k=hx_BenchStart(base);if(k<0){snprintf(lev,sizeof lev,"%d",-k);av[n++]="-warp";av[n++]=lev;av[n++]="-skill";av[n++]="2";}
-	else if(k){av[n++]="-warp";av[n++]="4";av[n++]="-skill";av[n++]="3";av[n++]="-class";av[n++]="2";}}
-	myargc=n;myargv=av;waddir=base;basePath=base;t0=GetTickCount();
-	printf("Hexen GLES, test build; folder %s\n",base);fflush(stdout);
-	H2_Main();return 0;
+/* a game from its start, the first or the other one; the window may be there already */
+static void begin(int dk,LPWSTR cmd){static char line[1024];static const char*av[64];WCHAR w[MAX_PATH];char*s;int n=1,first=!win;FARPROC f;
+	began=GetTickCount();t0=began;GetModuleFileNameW(NULL,w,MAX_PATH);WideCharToMultiByte(CP_ACP,0,w,-1,base,sizeof base,NULL,NULL);if((s=strrchr(base,'\\')))s[1]=0;
+	snprintf(logn,sizeof logn,"%shexengles.log",base);if(first)freopen(logn,"w",stdout);
+	av[0]="hexengles";
+	if(first){if(cmd)WideCharToMultiByte(CP_ACP,0,cmd,-1,line,sizeof line,NULL,NULL);for(s=strtok(line," ");s&&n<58;s=strtok(NULL," "))av[n++]=s;
+		{static char lev[8];int k=hx_BenchStart(base);if(k<0){snprintf(lev,sizeof lev,"%d",-k);av[n++]="-warp";av[n++]=lev;av[n++]="-skill";av[n++]="2";}
+		else if(k){av[n++]="-warp";av[n++]="4";av[n++]="-skill";av[n++]="3";av[n++]="-class";av[n++]="2";}}}
+	else{kept=1;if(dk)av[n++]="-dk";}
+	myargc=n;myargv=av;waddir=base;basePath=base;dk=M_CheckParm("-dk")!=0;
+	printf("Hexen GLES, test build; folder %s; %s\n",base,dk?"Deathkings":"Hexen");fflush(stdout);
+	hx_panel_w=GetSystemMetrics(SM_CXSCREEN);hx_panel_h=GetSystemMetrics(SM_CYSCREEN);picland=wantland();
+	if(first){openwin();if(!win)I_Error("no window: %lu",GetLastError());open3d();gx=LoadLibraryW(L"gx.dll");if(gx&&(f=GetProcAddressW(gx,L"?GXOpenInput@@YAHXZ")))f();}
+	hx_landscape=picland;screenWidth=picland?hx_panel_h:hx_panel_w;screenHeight=picland?hx_panel_w:hx_panel_h;say("view");glViewport(0,0,screenWidth,screenHeight);
+	if(!hx_loadtex)hx_LoadOpen(base,dk);say("draw it");loading=1;loadpic();printf("title page after %lu ms\n",(unsigned long)(GetTickCount()-began));fflush(stdout);
+	H2_Main();}
+int WINAPI WinMain(HINSTANCE h,HINSTANCE prev,LPWSTR cmd,int show){HWND o;(void)prev;(void)show;
+	heap=NULL;	/* cegcc's start code has asked for memory already (its atexit table): that heap stays, the game gets one of its own.
+			   Kept as it was, the next game went on in the heap thrown away: crash or freeze at its first malloc (seen on the X51v) */
+	kept=hx_KeepStart();	/* before anything is changed */
+	if((o=FindWindowW(L"HexenGLES",NULL))){SetForegroundWindow(o);ExitProcess(0);}
+	inst=h;begin(0,cmd);return 0;
 }

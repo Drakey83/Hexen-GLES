@@ -10,6 +10,7 @@
 #include <sys/stat.h>
 #include <ctype.h>
 #include "h2def.h"
+#include "hx_dk.h"
 #include "p_local.h"
 #include "soundst.h"
 #include "v_compat.h"
@@ -117,8 +118,26 @@ static const char *wadfiles[MAXWADFILES + 1] =
 #endif
 	NULL	/* the last entry MUST be NULL */
 };
+#ifdef HX_WM
+/* -dk: Deathkings (hexdd.wad next to hexen.wad), with saves in a folder of their own */
+int hx_dk;
+static char dksaves[MAX_OSPATH];
+const char *hx_SavePath(void) { return hx_dk ? dksaves : basePath; }
+static void AddWADFile(const char *file);
+static void ExecOptionDK(const char **args, int tag)
+{
+	hx_dk = 1;
+	snprintf(dksaves, sizeof(dksaves), "%sDeathkings/", basePath);
+	hx_MakeDir(dksaves);
+	AddWADFile("hexdd.wad");
+}
+#endif
+
 static execOpt_t ExecOptions[] =
 {
+#ifdef HX_WM
+	{ "-dk", ExecOptionDK, 0, 0 },
+#endif
 	{ "-file", ExecOptionFILE, 1, 0 },
 	{ "-scripts", ExecOptionSCRIPTS, 1, 0 },
 	{ "-devmaps", ExecOptionDEVMAPS, 1, 0 },

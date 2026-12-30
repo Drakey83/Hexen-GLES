@@ -9,6 +9,7 @@
 #include "h2stdinc.h"
 #include <math.h>
 #include "h2def.h"
+#include "hx_dk.h"
 #include "p_local.h"
 #include "i_cdmus.h"
 #include "soundst.h"
@@ -1442,6 +1443,18 @@ boolean P_GetMapFadeTable(int map)
 
 const char *P_GetMapSongLump(int map)
 {
+#ifdef HX_WM
+	if (hx_dk)
+	{ /* hexdd.wad 1.0 names no songs for its levels: the main game's, one after the other */
+		static const char *const songs[] = { "Winnowr", "Jachr", "Simonr", "Wutzitr", "Falconr", "Levelr", "Chartr",
+			"Swampr", "Deepr", "Fubasr", "Grover", "Fortr", "Foojar", "Sixater", "Wobabyr", "cryptr", "Fantar",
+			"Blechr", "Voidr", "Chap_1r", "Chap_2r", "Chap_3r" };
+		int m = QualifyMap(map);
+		if (m < 13)
+			return "orb";	/* no level yet */
+		return songs[(m >= 41 ? m - 41 : m - 13) % 22];
+	}
+#endif
 	if (!strcasecmp(MapInfo[QualifyMap(map)].songLump, DEFAULT_SONG_LUMP))
 	{
 		return NULL;

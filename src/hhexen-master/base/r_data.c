@@ -150,6 +150,64 @@ static void R_GenerateComposite (int texnum)
 ===================
 */
 
+#ifdef HX_WM	/* starting: only the pictures' first bytes are wanted, not all of them */
+int W_ReadStart(int lump, void *dest, int size);
+#define HEADW	256
+static patch_t *PatchHead(int lump)
+{
+	static int buf[2 + HEADW], last = -1;
+
+	if (lump != last)
+	{
+		W_ReadStart(lump, buf, sizeof(buf));
+		last = lump;
+	}
+	if (SHORT(((patch_t *)buf)->width) > HEADW)
+		return (patch_t *) W_CacheLumpNum(lump, PU_CACHE);
+	return (patch_t *) buf;
+}
+
+/* the sprites' sizes, kept in a file from the first start on */
+static unsigned SpriteSum(void)
+{
+	unsigned h = numspritelumps;
+	int i;
+
+	for (i = 0; i < numspritelumps; i++)
+		h = (h ^ (lumpinfo[firstspritelump + i].position + lumpinfo[firstspritelump + i].size * 31u)) * 16777619u;
+	return h;
+}
+
+static boolean SpriteSizes(boolean write)
+{
+	char name[MAX_OSPATH];
+	unsigned head[2];
+	FILE *f;
+	size_t n = numspritelumps;
+	boolean ok;
+
+	snprintf(name, sizeof(name), "%shexengles.spr", basePath);
+	f = fopen(name, write ? "wb" : "rb");
+	if (!f)
+		return false;
+	head[0] = 0x31525053;
+	head[1] = SpriteSum();
+	if (write)
+	{
+		ok = fwrite(spritewidth, 4, n, f) == n && fwrite(spriteoffset, 4, n, f) == n
+			&& fwrite(spritetopoffset, 4, n, f) == n && fwrite(head, 4, 2, f) == 2;	/* last: only a whole file counts */
+	}
+	else
+	{
+		ok = fread(spritewidth, 4, n, f) == n && fread(spriteoffset, 4, n, f) == n
+			&& fread(spritetopoffset, 4, n, f) == n && fread(head, 4, 2, f) == 2
+			&& head[0] == 0x31525053 && head[1] == SpriteSum();
+	}
+	fclose(f);
+	return ok;
+}
+#endif
+
 static void R_GenerateLookup (int texnum)
 {
 	texture_t	*texture;
@@ -179,7 +237,11 @@ static void R_GenerateLookup (int texnum)
 
 	for (i = 0, patch = texture->patches; i < texture->patchcount; i++, patch++)
 	{
+#ifdef HX_WM
+		realpatch = PatchHead (patch->patch);
+#else
 		realpatch = (patch_t *) W_CacheLumpNum (patch->patch, PU_CACHE);
+#endif
 		x1 = patch->originx;
 		x2 = x1 + SHORT(realpatch->width);
 		if (x1 < 0)
@@ -433,15 +495,43 @@ static void R_InitSpriteLumps (void)
 	spriteoffset = (fixed_t *) Z_Malloc (numspritelumps*sizeof(fixed_t), PU_STATIC, NULL);
 	spritetopoffset = (fixed_t *) Z_Malloc (numspritelumps*sizeof(fixed_t), PU_STATIC, NULL);
 
+#ifdef HX_WM
+	if (SpriteSizes(false))
+	{
+		extern int hx_loadsteps;
+		hx_loadsteps += (numspritelumps + 127)/128;	/* the bar */
+#ifdef HX_CHECKNAMES
+		for (i = 0; i < numspritelumps; i++)
+		{
+			patch = (patch_t *) W_CacheLumpNum (firstspritelump + i, PU_CACHE);
+			if (spritewidth[i] != SHORT(patch->width)<<FRACBITS || spriteoffset[i] != SHORT(patch->leftoffset)<<FRACBITS
+				|| spritetopoffset[i] != SHORT(patch->topoffset)<<FRACBITS)
+				I_Error("sprite %d: wrong size in the file", i);
+		}
+#endif
+		return;
+	}
+#endif
 	for (i = 0; i < numspritelumps; i++)
 	{
+#ifdef HX_WM
+		short head[4];
+#endif
 		if (!(i & 127))
 			ST_Progress();
+#ifdef HX_WM
+		W_ReadStart (firstspritelump + i, head, 8);
+		patch = (patch_t *) head;
+#else
 		patch = (patch_t *) W_CacheLumpNum (firstspritelump + i, PU_CACHE);
+#endif
 		spritewidth[i] = SHORT(patch->width)<<FRACBITS;
 		spriteoffset[i] = SHORT(patch->leftoffset)<<FRACBITS;
 		spritetopoffset[i] = SHORT(patch->topoffset)<<FRACBITS;
 	}
+#ifdef HX_WM
+	SpriteSizes(true);
+#endif
 }
 
 

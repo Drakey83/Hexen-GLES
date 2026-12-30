@@ -9,6 +9,7 @@
 #include "h2stdinc.h"
 #include <ctype.h>
 #include "h2def.h"
+#include "hx_dk.h"
 #include "p_local.h"
 #include "r_local.h"
 #include "i_cdmus.h"
@@ -91,6 +92,7 @@ static void ClearControls(int key);
 static void InitFonts(void);
 static void SetTheMenu(MenuType_t menu);
 static void SCQuitGame(int option);
+static void SCOtherGame(int option);
 static void SCClass(int option);
 static void SCSkill(int option);
 static void SCMouseSensi(int option);
@@ -178,6 +180,7 @@ static int currentSlot;
 static int quicksave;
 static int quickload;
 static int typeofask;
+static const char *QuitEndMsg[6];
 
 static int FirstKey = 0;
 static boolean askforkey = false;
@@ -189,7 +192,8 @@ static MenuItem_t MainItems[] =
 	{ ITT_SETMENU, "OPTIONS", NULL, 0, MENU_OPTIONS },
 	{ ITT_SETMENU, "GAME FILES", NULL, 0, MENU_FILES },
 	{ ITT_EFUNC, "INFO", SCInfo, 0, MENU_NONE },
-	{ ITT_EFUNC, "QUIT GAME", SCQuitGame, 0, MENU_NONE }
+	{ ITT_EFUNC, "QUIT GAME", SCQuitGame, 0, MENU_NONE },
+	{ ITT_EMPTY, NULL, NULL, 0, MENU_NONE }	/* room for DEATHKINGS, see MN_Init */
 };
 
 static Menu_t MainMenu =
@@ -499,6 +503,17 @@ void MN_Init(void)
 	MenuActive = false;
 //	messageson = 1;	// Set by defaults in .CFG
 	MauloBaseLump = W_GetNumForName("FBULA0"); // ("M_SKL00");
+#ifdef HX_WM
+	if (hx_dk || hx_HaveDK())
+	{ // the other game, just above QUIT GAME
+		MainItems[5] = MainItems[4];
+		MainItems[4].text = hx_dk ? "HEXEN" : "DEATHKINGS";
+		MainItems[4].func = SCOtherGame;
+		MainMenu.itemCount = 6;
+		if (hx_dk)
+			QuitEndMsg[5] = "START HEXEN NOW?";
+	}
+#endif
 }
 
 //---------------------------------------------------------------------------
@@ -746,13 +761,14 @@ static void MN_OGL_RestoreState(void)
 //
 //---------------------------------------------------------------------------
 
-static const char *QuitEndMsg[] =
+static const char *QuitEndMsg[6] =
 {
 	"ARE YOU SURE YOU WANT TO QUIT?",
 	"ARE YOU SURE YOU WANT TO END THE GAME?",
 	"DO YOU WANT TO QUICKSAVE THE GAME NAMED",
 	"DO YOU WANT TO QUICKLOAD THE GAME NAMED",
-	"ARE YOU SURE YOU WANT TO SUICIDE?"
+	"ARE YOU SURE YOU WANT TO SUICIDE?",
+	"START DEATHKINGS NOW?"
 };
 
 
@@ -1047,7 +1063,7 @@ static void MN_LoadSlotText(void)
 	for (slot = 0; slot < 6; slot++)
 	{
 		found = false;
-		snprintf(name, sizeof(name), "%shex%d.hxs", basePath, slot);
+		snprintf(name, sizeof(name), "%shex%d.hxs", hx_SavePath(), slot);
 		fp = fopen(name, "rb");
 		if (fp)
 		{
@@ -1190,6 +1206,12 @@ static void SCQuitGame(int option)
 	{
 		paused = true;
 	}
+}
+
+static void SCOtherGame(int option)
+{
+	SCQuitGame(option);
+	typeofask = 6; // Hexen <-> Deathkings
 }
 
 //---------------------------------------------------------------------------
@@ -1669,6 +1691,10 @@ boolean MN_Responder(event_t *event)
 				{
 				case 1:
 					G_CheckDemoStatus();
+					I_Quit();
+					break;
+				case 6:
+					hx_restart = 1;
 					I_Quit();
 					break;
 				case 2:

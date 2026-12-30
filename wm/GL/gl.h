@@ -123,6 +123,11 @@ void hx_Viewport(int,int,int,int);void hx_Scissor(int,int,int,int);
 void hx_TexImage2D(GLenum,int,int,int,int,int,GLenum,GLenum,const void*);int hx_Build2DMipmaps(GLenum,int,int,int,GLenum,GLenum,const void*);
 void hx_TexParameteri(GLenum,GLenum,int);void hx_AlphaFunc(GLenum,float);void hx_LineWidth(float);void hx_Fogi(GLenum,int);void hx_Fogfv(GLenum,const float*);
 /* taken from the library as they are */
+void hx_GenTextures(GLsizei,GLuint*);void hx_DeleteTextures(GLsizei,const GLuint*);	/* glfix.c: knows which there are */
+#ifndef HX_GLFIX_INTERNAL
+#define glGenTextures hx_GenTextures
+#define glDeleteTextures hx_DeleteTextures
+#endif
 void glBindTexture(GLenum,GLuint);void glGenTextures(GLsizei,GLuint*);void glDeleteTextures(GLsizei,const GLuint*);
 void glDepthFunc(GLenum);void glCullFace(GLenum);void glFrontFace(GLenum);void glHint(GLenum,GLenum);void glClear(GLbitfield);
 void glColorMask(GLboolean,GLboolean,GLboolean,GLboolean);void glPushMatrix(void);void glPopMatrix(void);

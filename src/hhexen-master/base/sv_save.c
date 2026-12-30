@@ -13,6 +13,7 @@
 
 #include "h2stdinc.h"
 #include "h2def.h"
+#include "hx_dk.h"
 #include "p_local.h"
 #include "sv_save.h"
 
@@ -299,7 +300,7 @@ void SV_SaveGame(int slot, const char *description)
 	char descText[HXS_DESCRIPTION_LENGTH];
 
 	// Open the output file
-	snprintf(fileName, sizeof(fileName), "%shex6.hxs", basePath);
+	snprintf(fileName, sizeof(fileName), "%shex6.hxs", hx_SavePath());
 	OpenStreamOut(fileName);
 
 	// Write game save description
@@ -362,7 +363,7 @@ void SV_SaveMap(boolean savePlayers)
 	SavingPlayers = savePlayers;
 
 	// Open the output file
-	snprintf(fileName, sizeof(fileName), "%shex6%02d.hxs", basePath, gamemap);
+	snprintf(fileName, sizeof(fileName), "%shex6%02d.hxs", hx_SavePath(), gamemap);
 	OpenStreamOut(fileName);
 
 	// Place a header marker
@@ -410,7 +411,7 @@ void SV_LoadGame(int slot)
 	}
 
 	// Create the name
-	snprintf(fileName, sizeof(fileName), "%shex6.hxs", basePath);
+	snprintf(fileName, sizeof(fileName), "%shex6.hxs", hx_SavePath());
 
 	// Load the file
 	M_ReadFile(fileName, &SaveBuffer);
@@ -554,7 +555,7 @@ void SV_MapTeleport(int map, int position)
 	currentInvPos = curpos;
 
 	gamemap = map;
-	snprintf(fileName, sizeof(fileName), "%shex6%02d.hxs", basePath, gamemap);
+	snprintf(fileName, sizeof(fileName), "%shex6%02d.hxs", hx_SavePath(), gamemap);
 	if (!deathmatch && ExistingFile(fileName))
 	{ // Unarchive map
 		SV_LoadMap();
@@ -704,7 +705,7 @@ boolean SV_RebornSlotAvailable(void)
 {
 	char fileName[MAX_OSPATH];
 
-	snprintf(fileName, sizeof(fileName), "%shex%d.hxs", basePath, REBORN_SLOT);
+	snprintf(fileName, sizeof(fileName), "%shex%d.hxs", hx_SavePath(), REBORN_SLOT);
 	return ExistingFile(fileName);
 }
 
@@ -725,7 +726,7 @@ void SV_LoadMap(void)
 	RemoveAllThinkers();
 
 	// Create the name
-	snprintf(fileName, sizeof(fileName), "%shex6%02d.hxs", basePath, gamemap);
+	snprintf(fileName, sizeof(fileName), "%shex6%02d.hxs", hx_SavePath(), gamemap);
 
 	// Load the file
 	M_ReadFile(fileName, &SaveBuffer);
@@ -2329,10 +2330,10 @@ static void ClearSaveSlot(int slot)
 
 	for (i = 0; i < MAX_MAPS; i++)
 	{
-		snprintf(fileName, sizeof(fileName), "%shex%d%02d.hxs", basePath, slot, i);
+		snprintf(fileName, sizeof(fileName), "%shex%d%02d.hxs", hx_SavePath(), slot, i);
 		remove(fileName);
 	}
-	snprintf(fileName, sizeof(fileName), "%shex%d.hxs", basePath, slot);
+	snprintf(fileName, sizeof(fileName), "%shex%d.hxs", hx_SavePath(), slot);
 	remove(fileName);
 }
 
@@ -2352,17 +2353,17 @@ static void CopySaveSlot(int sourceSlot, int destSlot)
 
 	for (i = 0; i < MAX_MAPS; i++)
 	{
-		snprintf(sourceName, sizeof(sourceName), "%shex%d%02d.hxs", basePath,sourceSlot, i);
+		snprintf(sourceName, sizeof(sourceName), "%shex%d%02d.hxs", hx_SavePath(),sourceSlot, i);
 		if (ExistingFile(sourceName))
 		{
-			snprintf(destName, sizeof(destName), "%shex%d%02d.hxs", basePath,destSlot, i);
+			snprintf(destName, sizeof(destName), "%shex%d%02d.hxs", hx_SavePath(),destSlot, i);
 			CopyFile(sourceName, destName);
 		}
 	}
-	snprintf(sourceName, sizeof(sourceName), "%shex%d.hxs", basePath, sourceSlot);
+	snprintf(sourceName, sizeof(sourceName), "%shex%d.hxs", hx_SavePath(), sourceSlot);
 	if (ExistingFile(sourceName))
 	{
-		snprintf(destName, sizeof(destName), "%shex%d.hxs", basePath, destSlot);
+		snprintf(destName, sizeof(destName), "%shex%d.hxs", hx_SavePath(), destSlot);
 		CopyFile(sourceName, destName);
 	}
 }

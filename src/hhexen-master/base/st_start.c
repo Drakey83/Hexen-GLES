@@ -16,6 +16,7 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include "h2def.h"
+#include "hx_dk.h"
 #include "st_start.h"
 
 
@@ -205,6 +206,9 @@ void ST_UpdateNetNotches(int notchPosition)
 
 void ST_Progress(void)
 {
+#ifdef HX_WM
+	hx_Loading();
+#endif
 #if defined(__WATCOMC__) && defined(_DOS)
 	static int notchPosition = 0;
 
@@ -284,6 +288,9 @@ void ST_Message(const char *message, ...)
 	vsnprintf(buffer, sizeof(buffer), message, argptr);
 	va_end(argptr);
 
+#ifdef HX_WM
+	hx_Loading();
+#endif
 //	if (debugmode)
 		printf("%s", buffer);
 }
