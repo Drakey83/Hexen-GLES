@@ -1,5 +1,7 @@
 # Hexen GLES
 
+![Title page](docs/title.png)
+
 Hexen in 3D for the Dell Axim X50v and X51v (Windows Mobile 5).
 
 A spiritual successor to the Pocket PC GLES ports of Kokak (Michaël Ryssen): DoomGLES and HereticGLES. He released a Hexen
@@ -7,10 +9,38 @@ port for Android only; this project brings Hexen to Windows Mobile 5 devices wit
 X51v), drawn the way his ports were: prepared levels, compressed textures, sky boxes, sprite pages, glows, moving lights and 3D models.
 It is not his release and he has not taken part in it.
 
-**State: it runs on a real Axim** with picture, sound, buttons, saving and loading. With prepared levels, textures and 3D models, levels 1, 2 and 4
-ran mostly at 23 to 32 frames a second in real play, with dips to about 19 in busy fights. All 31 levels run in the PC test build; not all have been played on the Axim.
-
 You need your own full copy of Hexen (`hexen.wad`, version 1.1). No game data is included.
+
+## Screenshots
+| | |
+|---|---|
+| ![Main menu](docs/menu.png) | ![Choosing a class](docs/class.png) |
+| ![An Ettin as a 3D model](docs/ettin.png) | ![A Centaur as a 3D model](docs/centaur.png) |
+| ![A Chaos Serpent as a 3D model](docs/serpent.png) | ![A hall lit by torches](docs/hall.png) |
+
+These show the game with prepared levels and textures and the 3D models, which are not included. With only `hexen.wad`, monsters are flat, as in the original:
+
+![An Ettin drawn from the game file](docs/wad-only.png)
+
+The pictures were taken at 640 x 480 in the PC test build, which runs the same game code.
+
+## How it runs
+Picture, sound, buttons, saving and loading all work on a real Axim, at the full 640 x 480.
+
+Frames a second in real play on an Axim, with prepared levels, compressed textures, glows, moving lights and 3D models all on (averages over 10 seconds each):
+
+| Level | Frames a second |
+|---|---|
+| 1, Winnowing Hall | 21 to 29 |
+| 2 | 23 to 29 |
+| 4 | 24 to 32, down to 19 in a big fight |
+
+- The game itself runs at 35 steps a second, so 35 is the most it can show.
+- The slowest moments are fights with many monsters in view. There are also short hitches of up to about 0.3 seconds.
+- If it is too slow for you, `hexengles.cfg` can turn off moving lights, glows and 3D models one by one; the download's `readme.txt` explains each setting.
+- The screen stays on while you play; your own backlight times are put back when you quit.
+- All 31 levels start and run in the PC test build. On the Axim, only the first few have been played.
+- Not measured yet: the speed on an Axim with only `hexen.wad`, which is how the download starts out.
 
 ## Play
 1. Get `HexenGLES.zip` from the Releases page and unpack it. Copy the `HexenGLES` folder to a memory card.
@@ -28,9 +58,6 @@ To go from the demo to the full game, replace the file:
 4. Start a new game. Don't count on saves made with the demo.
 
 Only `hexen.wad` is needed. The add-on *Deathkings of the Dark Citadel* (`hexdd.wad`) has not been tried.
-
-With only `hexen.wad`, everything is drawn from the game file: things are flat and there are no 3D models. That way has only been tried in the PC test build so far,
-so its speed on the Axim is not known. The prepared levels, textures and models used for the speeds above belong to other people and are not included.
 
 Pad: walk and turn. Pad's middle: fire, OK in menus. Button 1: jump. Button 2: use, open. Button 3: menu. Button 4: map. Side buttons: items.
 Stylus: drag to turn; tap the status bar for weapons 1 to 4. To save: Button 3, GAME FILES, SAVE GAME.
