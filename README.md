@@ -9,6 +9,8 @@ port for Android only; this project brings Hexen to Windows Mobile 5 devices wit
 X51v), drawn the way his ports were: prepared levels, compressed textures, sky boxes, sprite pages, glows, moving lights and 3D models.
 It is not his release and he has not taken part in it.
 
+**Tested on an Axim X51v.** The X50v has the same 3D chip and should work too, but it has not been tried yet. It needs the Windows Mobile 5 upgrade: the game does not start on Windows Mobile 2003.
+
 You need your own full copy of Hexen (`hexen.wad`, version 1.1). No game data is included.
 
 ## Screenshots
@@ -25,9 +27,9 @@ These show the game with prepared levels and textures and the 3D models, which a
 The pictures were taken at 640 x 480 in the PC test build, which runs the same game code.
 
 ## How it runs
-Picture, sound, buttons, saving and loading all work on a real Axim, at the full 640 x 480.
+Picture, sound, buttons, saving and loading all work on a real Axim X51v, at the full 640 x 480.
 
-Frames a second in real play on an Axim, with prepared levels, compressed textures, glows, moving lights and 3D models all on (averages over 10 seconds each):
+Frames a second in real play on an Axim X51v, with prepared levels, compressed textures, glows, moving lights and 3D models all on (averages over 10 seconds each):
 
 | Level | Frames a second |
 |---|---|
