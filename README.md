@@ -13,7 +13,7 @@ It is not his release and he has not taken part in it.
 
 **Tested on an Axim X51v.** The X50v has the same 3D chip and should work too, but it has not been tried yet. It needs the Windows Mobile 5 upgrade: the game does not start on Windows Mobile 2003.
 
-You need your own full copy of Hexen (`hexen.wad`, version 1.1). No game data is included.
+**The download is only the program. It does not include Hexen itself, neither the free demo nor the full game.** You add the game file, `hexen.wad`, yourself.
 
 ## Screenshots
 | | |
@@ -48,21 +48,23 @@ Frames a second in real play on an Axim X51v, with prepared levels, compressed t
 
 ## Play
 1. Get `HexenGLES.zip` from the Releases page and unpack it. Copy the `HexenGLES` folder to a memory card.
-2. Copy `hexen.wad` from your own Hexen into that folder, next to `HexenGLES.exe`.
+2. Add a game file, which is not in the download: copy a `hexen.wad` into that folder, next to `HexenGLES.exe`. See below for where to get it.
 3. Open `HexenGLES.exe` on the Axim.
 
-### The game file: demo and full game
-All of Hexen's levels, pictures and sounds are in one file, `hexen.wad`. The free demo's file has the same name but only the first 4 levels.
-To go from the demo to the full game, replace the file:
+### The game file: full game or free demo
+All of Hexen's levels, pictures and sounds are in one file, `hexen.wad`. **It is not included, so the game will not start until you add one.** Use either of these:
 
-1. Quit the game.
-2. Find `hexen.wad` in the folder of the full game you own: the original CD, or where a store version is installed on your PC.
-   The full version 1.1 file is 20,083,672 bytes (about 20 MB); a demo's file is smaller. Version 1.0 can cause problems: use the 1.1 patch on it first.
-3. Copy it into the `HexenGLES` folder on the memory card and say yes to replacing the old one. The name must stay `hexen.wad`.
-4. Start a new game. Don't count on saves made with the demo.
+- **The full game (recommended):** `hexen.wad` from a copy of Hexen you own, from the original CD or from the folder where a store version is installed on your PC.
+  Version 1.1 is 20,083,672 bytes (about 20 MB). Version 1.0 can cause problems: use the 1.1 patch on it first.
+- **The free demo, 4 levels:** get `hexen_demo_wad_1.1.tgz` from the [HHexen project's files](https://sourceforge.net/projects/hhexen/files/shareware%20wad/) and unpack it.
+  The `hexen.wad` in it is 13,596,228 bytes. The demo has only been tried in the PC test build so far.
 
-Only `hexen.wad` is needed. The add-on *Deathkings of the Dark Citadel* (`hexdd.wad`) has not been tried.
+Both files have the same name. If you start with the demo and get the full game later: quit the game, copy the full game's `hexen.wad` over the demo's, and start a new game.
+Don't count on saves made with the demo.
 
+The add-on *Deathkings of the Dark Citadel* (`hexdd.wad`) does not work with version 1.0 of this port.
+
+### Buttons
 Pad: walk and turn. Pad's middle: fire, OK in menus. Button 1: jump. Button 2: use, open. Button 3: menu. Button 4: map. Side buttons: items.
 Stylus: drag to turn; tap the status bar for weapons 1 to 4. To save: Button 3, GAME FILES, SAVE GAME.
 
