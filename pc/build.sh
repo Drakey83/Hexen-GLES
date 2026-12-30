@@ -1,0 +1,7 @@
+#!/bin/bash
+cd "$(dirname "$0")/.."; mkdir -p obj/pc out/pc; rm -f obj/pc/err_*; S=src/hhexen-master
+export F="-O1 -g -fsanitize=address,undefined -fno-sanitize=alignment,shift -fcommon -DHX_WM -DHX_CHECKNAMES -Iwm -I$S/include -w -std=gnu99"
+one(){ o=obj/pc/$(basename ${1%.c}).o; [ -e $o ] && [ $o -nt $1 ] && [ $o -nt pc/build.sh ] && [ -z "$(find wm src/hhexen-master/include -name '*.h' -newer $o)" ] && return 0; X=""; case $1 in wm/*) X="-DglVertexPointer=pcVertexPointer -DglTexCoordPointer=pcTexCoordPointer -DglClientActiveTexture=pcClientActiveTexture -DglDisableClientState=pcDisableClientState -DglDrawArrays=pcDrawArrays -DglDrawElements=pcDrawElements -DglCompressedTexImage2D=pcCompressedTexImage2D";; esac; gcc $F $X -c $1 -o obj/pc/$(basename ${1%.c}).o 2>obj/pc/err_$(basename $1).txt || { rm -f obj/pc/$(basename ${1%.c}).o; echo "-- $1"; grep -m5 error obj/pc/err_$(basename $1).txt; }; }; export -f one
+ls $S/base/*.c $S/opengl/*.c $S/unix/i_cdmus.c $S/sdl/i_sndsdl.c wm/glfix.c pc/cl_on_gl.c $(ls wm/hx_*.c 2>/dev/null) pc/i_pc.c | grep -vE 'template|base/mus.c' | xargs -P 5 -I{} bash -c 'one {}'
+if grep -lq error: obj/pc/err_* 2>/dev/null; then echo BUILD FAILED; exit 1; fi
+gcc $F -o out/pc/hexen obj/pc/*.o -lGL -lEGL -lm 2>obj/pc/link.txt || grep -oE "undefined reference to .*|multiple def.*|cannot find.*" obj/pc/link.txt | sort | uniq -c | sort -rn | head -20; ls -la out/pc/hexen

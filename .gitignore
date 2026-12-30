@@ -1,0 +1,11 @@
+dl-*/
+kokak*/
+obj/
+out/
+wad*/
+__pycache__/
+*.pyc
+*.wad
+*.pvr
+*.md2
+*.dmd
