@@ -1,5 +1,7 @@
 # Hexen GLES
 
+[![Downloads](https://img.shields.io/github/downloads/Drakey83/Hexen-GLES/total)](https://drakey83.github.io/Hexen-GLES/)
+
 ![Title page](docs/title.png)
 
 Hexen in 3D for the Dell Axim X50v and X51v (Windows Mobile 5).
