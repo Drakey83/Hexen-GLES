@@ -13,7 +13,7 @@ It is not his release and he has not taken part in it.
 
 **Tested on an Axim X51v.** The X50v has the same 3D chip and should work too, but it has not been tried yet. It needs the Windows Mobile 5 upgrade: the game does not start on Windows Mobile 2003.
 
-**The download has the program and the 3D models. It does not include Hexen itself, neither the free demo nor the full game.** You add the game file, `hexen.wad`, yourself.
+**The download has the game program, the 3D models and a setup program for your PC. It does not include Hexen itself, neither the free demo nor the full game.** You add the game file, `hexen.wad`, yourself; the setup then adds the music, skies, textures and prepared levels.
 
 The 3D models come from XARP, the Hexen model pack for the Doomsday engine, and belong to [the people who made them](#the-3d-models).
 
@@ -24,7 +24,7 @@ The 3D models come from XARP, the Hexen model pack for the Doomsday engine, and 
 | ![An Ettin as a 3D model](docs/ettin.png) | ![A Centaur as a 3D model](docs/centaur.png) |
 | ![A Chaos Serpent as a 3D model](docs/serpent.png) | ![A hall lit by torches](docs/hall.png) |
 
-These show the game with the 3D models, which are in the download, and with prepared levels and textures, which are not: without those, walls, floors and skies are drawn from your `hexen.wad`.
+These show the game as it is after the setup, with 3D models, prepared levels, skies and textures.
 
 Monsters without a model stay flat, as in the original. With 3D models turned off, all of them do:
 
@@ -58,12 +58,24 @@ Frames a second in real play on an Axim X51v, with prepared levels, compressed t
 - Deathkings of the Dark Citadel: 13 to 22 frames a second in its first level in a busy stretch of play, about 30 in a quiet one.
 - Starting the game takes about 3 seconds from its second start on. In version 1.0 it took 9 to 10.
 - All 31 levels of Hexen and all 26 of Deathkings start and run in the PC test build. On the Axim, only the first few of Hexen and the first of Deathkings have been played.
-- Not measured yet: the speed on an Axim of the download as it comes, with the 3D models but without prepared levels and textures.
+- These numbers are for the game after the setup. Without the setup it is slower, by how much has not been measured.
 
 ## Play
-1. Get `HexenGLES.zip` from the Releases page and unpack it. Copy the `HexenGLES` folder to a memory card.
-2. Add a game file, which is not in the download: copy a `hexen.wad` into that folder, next to `HexenGLES.exe`. See below for where to get it.
-3. Open `HexenGLES.exe` on the Axim.
+1. Get `HexenGLES.zip` from the Releases page and unpack it on your PC.
+2. Open `HexenGLES-Setup.exe`, choose your `hexen.wad` and press **Build**. It takes a few minutes.
+3. Copy the whole `HexenGLES` folder to the Axim's memory card and open `HexenGLES.exe` there.
+
+![The setup program](docs/setup.png)
+
+### What the setup does
+It downloads two free packs, about 50 MB, from where their makers put them, and turns them into files the Axim can use:
+
+- **Kokak's Hexen pack**, from [Kokak's own page](http://kokak.free.fr/android/HexenGLES.htm): music, prepared levels, skies, sprites and textures.
+- **XARP**, the Hexen model pack: the last nine 3D models (the barrel and eight items).
+
+Neither is part of this download. The setup needs the full game, version 1.1, and Windows 10 or 11. Windows may warn about it because it is not signed: choose "More info", then "Run anyway". Its source is in `tools/setup/`.
+
+**Without the setup** the game runs too: copy `hexen.wad` next to `HexenGLES.exe`. It then has sound but no music, plainer skies and textures, and is slower. This is also the way for the free demo.
 
 ### The game file: full game or free demo
 All of Hexen's levels, pictures and sounds are in one file, `hexen.wad`. **It is not included, so the game will not start until you add one.** Use either of these:
@@ -80,8 +92,8 @@ Don't count on saves made with the demo.
 Works from version 1.1 of this port on, together with the full game. The add-on is not included either: copy `hexdd.wad` from a copy you own next to `hexen.wad`.
 The main menu then has a line DEATHKINGS, and in Deathkings a line HEXEN to go back. Without that file the line is not there. Its saves are kept apart, in the folder `Deathkings`.
 
-### From version 1.0 or 1.1 to 1.2
-Quit the game and copy everything in the new `HexenGLES` folder over the old one, the folder `OpenGLES` with the 3D models too. Your saves and settings stay.
+### From an older version
+Run the setup, quit the game and copy everything in the new `HexenGLES` folder over the old one, the folders `OpenGLES` and `Music` too. Your saves and settings stay.
 
 ### Buttons
 Pad: walk and turn. Pad's middle: fire, OK in menus. Button 1: jump. Button 2: use, open. Button 3: menu. Button 4: map. Side buttons: items.
@@ -96,10 +108,10 @@ Stylus: drag to turn; tap the status bar for weapons 1 to 4. To save: Button 3, 
   into small MD2 files the Axim can draw, `share_models.py` picks those for the download. The models themselves are in the download only, not in this source code.
 
 ## Build
-In WSL with cegcc: `bash wm/build.sh` makes `out/HexenGLES.exe`; `bash pc/build.sh` makes the PC test build; `bash tools/make_release.sh` makes the download.
+In WSL with cegcc: `bash wm/build.sh` makes `out/HexenGLES.exe`; `bash pc/build.sh` makes the PC test build. On Windows, `bash tools/setup/make.sh` makes the setup program; after it, `bash tools/make_release.sh` makes the download.
 
 ## Credits
-Hexen by Raven Software. Game code through HHexen (GPL-2.0). Inspired by, and its data kinds worked out from, Kokak's GLES ports.
+Hexen by Raven Software. Game code through HHexen (GPL-2.0). Inspired by, and its data kinds worked out from, Kokak's GLES ports. The music recordings, prepared levels, skies, sprites and textures the setup fetches are Kokak's.
 
 ### The 3D models
 The 3D models are not our work. They come from XARP 0.13, the Hexen model pack for the [Doomsday engine](https://dengine.net), and belong to the people who made them:

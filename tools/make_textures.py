@@ -36,6 +36,10 @@ def job(t):
         c,m=half(c),half(m)
     b=b''.join(lv);hd=(44,H,W,len(lv)-1,0x319 if pv else 0x111,len(b),4 if pv else 16)+((0,0,0,0) if pv else (0xf800,0x7c0,0x3e,1))
     open(os.path.join(out,name+'.pvr'),'wb').write(struct.pack('<11I',*hd)+b);return name,pv,q,len(b)
+def names(wad):	# all the names main() can make from it, near enough: what is not a picture is passed over there
+    d=open(wad,'rb').read();n,o=struct.unpack_from('<II',d,4);N=[(d[o+16*i+8:o+16*i+16].split(b'\0')[0],)+struct.unpack_from('<II',d,o+16*i) for i in range(n)];k=[x[0] for x in N]
+    F=[(bytes([x[0][0]&127])+x[0][1:]).decode('latin1').upper() for x in N[k.index(b'F_START')+1:k.index(b'F_END')] if x[2]==4096]
+    p,l=next(x[1:] for x in N if x[0]==b'TEXTURE1');T=d[p:p+l];return F+[T[q:q+8].split(b'\0')[0].decode().upper() for q in struct.unpack_from('<%di'%struct.unpack_from('<i',T)[0],T,4)]
 def main():
     d=open(sys.argv[1],'rb').read();out=sys.argv[2];os.makedirs(out,exist_ok=True);n,o=struct.unpack_from('<II',d,4)
     D=[((bytes([d[o+16*i+8]&127])+d[o+16*i+9:o+16*i+16]).split(b'\0')[0].decode('latin1').upper(),)+struct.unpack_from('<II',d,o+16*i) for i in range(n)]
